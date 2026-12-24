@@ -15,8 +15,19 @@ for role, text in st.session_state.history:
     st.chat_message(role).write(text)
 
 msg = st.chat_input("Type in English")
-if msg:
-    st.chat_message("user").write(msg)
-    reply = st.session_state.chat.send_message(msg).text
+audio = st.audio_input("Speak in English")
+msg = st.chat_input("Or type in English")
+
+content = msg
+shown = msg
+if not msg and audio and hash(audio.getvalue()) != st.session_state.get("last_audio"):
+    st.session_state.last_audio = hash(audio.getvalue())
+    part = types.Part.from_bytes(data=audio.getvalue(), mime_type="audio/wav")
+    content = [part, "First write You said: with my exact words, keeping mistakes. Then correct and reply."]
+    shown = "🎤 Voice message"
+
+if content:
+    st.chat_message("user").write(shown)
+    reply = st.session_state.chat.send_message(content).text
     st.chat_message("assistant").write(reply)
-    st.session_state.history += [("user", msg), ("assistant", reply)]
+    st.session_state.history += [("user", shown), ("assistant", reply)]
